@@ -7,11 +7,13 @@ interface TaskListProps {
         stepId: string,
         completed: boolean
     ) => void;
+    onSelectTask: (taskId: string) => void;
 }
 
 export default function TaskList({
     tasks,
-    onStepChange
+    onStepChange,
+    onSelectTask
 }: TaskListProps) {
     return (
         <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-6">
@@ -49,6 +51,16 @@ export default function TaskList({
                                 />
                             </div>
                         </summary>
+
+                        {completedSteps < task.steps.length && (
+                            <button
+                                type="button"
+                                onClick={() => onSelectTask(task.id)}
+                                className="mt-3 w-full rounded-lg bg-emerald-600 p-2 test-sm font-medium hover:bg-emerald-500"
+                            >
+                                Focus on this assignment
+                            </button>
+                        )}
 
                         <div className="mt-4 space-y-3 border-t border-slate-700 pt-4">
                             {task.steps.map((step) => (
