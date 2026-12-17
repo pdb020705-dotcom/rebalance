@@ -1,13 +1,15 @@
-import { use, useState } from "react";
+import { useEffect, useState } from "react";
 import { mockTasks } from "./data/mockTasks";
 import { createTask, rebalanceStep } from "./services/taskService";
 import type { Capacity } from "./types/capacity";
 import { recommendedNextStep } from "./algorithms/recommendNextStep";
+import { getWorkloadAlerts } from "./algorithms/getWorkloadAlerts";
 import CapacityCheckIn from "./components/CapacityCheckIn";
 import TaskInput from "./components/TaskInput";
 import FocusCard from "./components/FocusCard";
 import TaskList from "./components/TaskList";
 import type { Task } from "./types/task";
+import RecoveryCard from "./components/RecoveryCard";
 
 function App() {
   const [tasks, setTasks] = useState<Task[]>(mockTasks);
@@ -24,6 +26,18 @@ function App() {
     useState<string | null>(null);
   const [showWorkload, setShowWorkload] =
     useState(false);
+  const [sessionWork, setSessionWork] = 
+    useState<Record<string, number>>({});
+  const [now, setNow] = 
+    useState(Date.now);
+
+  useEffect(() => {
+    const interval = window.setInterval(() => {
+      setNow(Date.now());
+    }, 60000);
+
+    return () => window.clearInterval(interval);
+  }, []);
   
 
 
@@ -33,10 +47,29 @@ function App() {
       task.steps.some((step) => !step.completed)
   );
 
+  const usedMinutes = Object.values(sessionWork).reduce(
+    (total, minutes) => total + minutes,
+    0
+  );
+
+  const remainingMinutes = Math.max(
+    0,
+    capacity.availableMinutes - usedMinutes
+  );
+
+  const effectiveCapacity: Capacity = {
+    ...capacity,
+    availableMinutes: remainingMinutes
+  };
+
   const recommendation = recommendedNextStep(
     activeTask ? [activeTask] : tasks,
-    capacity
+    effectiveCapacity,
+    now
   );
+
+  const workloadAlerts = getWorkloadAlerts(tasks, now);
+  const workloadAlert = workloadAlerts[0];
 
   const currentTask = recommendation?.task;
   const alternativeRecommendation = recommendedNextStep(
@@ -53,6 +86,14 @@ function App() {
     setLastCompletedStep({
       taskId,
       stepId
+    });
+  }
+
+  function removeSessionStep(stepId: string) {
+    setSessionWork((previous) => {
+      const updated = { ...previous };
+      delete updated[stepId];
+      return updated;
     });
   }
 
@@ -102,7 +143,9 @@ function App() {
       false
     );
 
-    setActiveTaskId(lastCompletedStep.taskId)
+    setActiveTaskId(lastCompletedStep.taskId);
+
+    removeSessionStep(lastCompletedStep.stepId);
 
     setLastCompletedStep(null);
   }
@@ -157,14 +200,69 @@ function App() {
         />
       </div>
 
+      <div className="mb-6 w-full max-w-lg rounded-2xl bg-slate-800 p-5">
+        <div className="flex justify-between text-sm text-slate-400">
+          <span>Estimated session time remaining</span>
+          <span>{remainingMinutes} minutes</span>
+        </div>
+
+        <div className="mt-3 h-2 rounded-full bg-slate-700">
+          <div
+            className="h-full rounded-full bg-emerald-500 transition-all"
+            style={{
+              width:  `${remainingMinutes / capacity.availableMinutes * 100}%`
+            }}    
+          />
+        </div>
+
+        <button
+          onClick={() => setSessionWork({})}
+          className="mt-3 text-sm text-slate-400 hover:text-white"
+        >
+          Start a new session
+        </button>
+      </div>
+
+      {workloadAlert && (
+        <RecoveryCard 
+          task={workloadAlert.task}
+          kind={workloadAlert.kind}
+          requiredMinutes={workloadAlert.requiredMinutes}
+          minutesUntilDeadline={workloadAlert.minutesUntilDeadline}
+          onFocus={() => {
+            setActiveTaskId(workloadAlert.task.id)
+            setShowWorkload(false);
+          }}
+          onReview={() => setShowWorkload(true)}
+        />
+      )}
+
       {recommendation && !recommendation.fitsCapacity && (
         <p className="mb-3 max-w-lg text-sm text-amber-400">
           This step may be more than you feel ready to take on.
           Consider breaking it down further.
         </p>
       )}
+      {remainingMinutes === 0 && currentTask ? (
+        <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-8">
+          <h2 className="text-xl font-semibold text-emerald-400">
+            You've made progress today!
+          </h2>
 
-      {currentTask && currentStep ? (
+          <p className="mt-3 text-slate-400">
+            Your planned session is complete.
+            Your remaining assignments will be here
+            when you're ready.
+          </p>
+
+          <button
+            onClick={() => setSessionWork({})}
+            className="mt-5 w-full rounded-xl bg-emerald-600 p-3"
+          >
+            Start another session
+          </button>
+        </div>
+      ) : currentTask && currentStep ? (
         <FocusCard
           key={currentStep.id}
           taskTitle={currentTask.title}
@@ -179,6 +277,11 @@ function App() {
             setActiveTaskId(
               hasRemainingSteps ? currentTask.id : null
             );
+
+            setSessionWork((previous) => ({
+              ...previous,
+              [currentStep.id]: currentStep.estimatedMinutes
+            }))
 
             completeStep(currentTask.id, currentStep.id);
           }}
@@ -239,8 +342,18 @@ function App() {
                   completeStep(taskId, stepId);
                 } else {
                   setStepCompletion(taskId, stepId, false);
+                  removeSessionStep(stepId);
                   setLastCompletedStep(null);
                 }
+              }}
+              onDeadlineChange={(taskId, deadline) => {
+                setTasks((previousTasks) =>
+                  previousTasks.map((task) =>
+                    task.id === taskId
+                    ? { ...task, deadline }
+                    : task
+                  )
+                );
               }}
             />
           </div>

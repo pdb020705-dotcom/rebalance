@@ -1,4 +1,5 @@
 import type { Task } from "../types/task";
+import DeadlineEditor from "./DeadlineEditor";
 
 interface TaskListProps {
     tasks: Task[];
@@ -8,12 +9,17 @@ interface TaskListProps {
         completed: boolean
     ) => void;
     onSelectTask: (taskId: string) => void;
+    onDeadlineChange: (
+        taskId: string,
+        deadline: string
+    ) => void;
 }
 
 export default function TaskList({
     tasks,
     onStepChange,
-    onSelectTask
+    onSelectTask,
+    onDeadlineChange
 }: TaskListProps) {
     return (
         <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-6">
@@ -95,6 +101,13 @@ export default function TaskList({
                                 </label>
                             ))}
                         </div>
+                        <DeadlineEditor
+                            key={task.deadline ?? "no-deadline"}
+                            deadline={task.deadline}
+                            onSave={(deadline) =>
+                                onDeadlineChange(task.id, deadline)
+                            }
+                        />
                     </details>
                 );
             })}
