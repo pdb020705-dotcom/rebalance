@@ -1,6 +1,7 @@
 import type { Task, Step } from "../types/task";
 import type { Capacity } from "../types/capacity";
 import { getNextStep } from "./getNextStep";
+import { ENERGY_LIMITS } from "../constants/capacity";
 
 interface Recommendation {
     task: Task;
@@ -9,11 +10,6 @@ interface Recommendation {
     fitsCapacity: boolean;
 }
 
-const energyLimits = {
-    low: 5,
-    medium: 25,
-    high: 60
-};
 
 function getUrgency(task: Task, now: number): number {
     if (!task.deadline) return 0;
@@ -49,7 +45,7 @@ export function recommendedNextStep(
 ): Recommendation | undefined {
     const maxDuration = Math.min(
         capacity.availableMinutes,
-        energyLimits[capacity.energy]
+        ENERGY_LIMITS[capacity.energy]
     );
     
     let best: Recommendation | undefined;
