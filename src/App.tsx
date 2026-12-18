@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { mockTasks } from "./data/mockTasks";
 import { createTask, rebalanceStep } from "./services/taskService";
 import type { Capacity } from "./types/capacity";
 import { recommendedNextStep } from "./algorithms/recommendNextStep";
 import { getWorkloadAlerts } from "./algorithms/getWorkloadAlerts";
+import { saveTasks, loadTasks, saveCapacity, loadCapacity, loadActiveTask, saveActiveTask } from "./services/storageService";
 import CapacityCheckIn from "./components/CapacityCheckIn";
 import TaskInput from "./components/TaskInput";
 import FocusCard from "./components/FocusCard";
@@ -11,26 +11,37 @@ import TaskList from "./components/TaskList";
 import type { Task } from "./types/task";
 import RecoveryCard from "./components/RecoveryCard";
 
+
 function App() {
-  const [tasks, setTasks] = useState<Task[]>(mockTasks);
+  const [tasks, setTasks] = useState<Task[]>(loadTasks);
   const [lastCompletedStep, setLastCompletedStep] =
     useState<{
       taskId: string;
       stepId: string;
     } | null>(null);
-  const [capacity, setCapacity] = useState<Capacity>({
-    energy: "medium",
-    availableMinutes: 30
-  });
+  const [capacity, setCapacity] = 
+    useState<Capacity>(loadCapacity);
   const [activeTaskId, setActiveTaskId] =
-    useState<string | null>(null);
+    useState<string | null>(loadActiveTask);
   const [showWorkload, setShowWorkload] =
     useState(false);
   const [sessionWork, setSessionWork] = 
     useState<Record<string, number>>({});
   const [now, setNow] = 
     useState(Date.now);
+  const [continueBeyondBudget, setContinueBeyondBudget] =
+    useState(false);
 
+
+  useEffect(() => {
+    saveActiveTask(activeTaskId);
+  }, [activeTaskId]);
+  useEffect(() => {
+    saveTasks(tasks);
+  }, [tasks])
+  useEffect(() => {
+    saveCapacity(capacity);
+  }, [capacity])
   useEffect(() => {
     const interval = window.setInterval(() => {
       setNow(Date.now());
@@ -69,7 +80,10 @@ function App() {
   );
 
   const workloadAlerts = getWorkloadAlerts(tasks, now);
-  const workloadAlert = workloadAlerts[0];
+  const workloadAlert = 
+    workloadAlerts.find(alert => alert.kind === "at-risk") ??
+    workloadAlerts.find(alert => alert.kind === "overdue") ??  
+    workloadAlerts[0];
 
   const currentTask = recommendation?.task;
   const alternativeRecommendation = recommendedNextStep(
@@ -132,6 +146,20 @@ function App() {
           : task
       )
     );
+  }
+
+  function selectTask(taskId: string) {
+    setActiveTaskId(taskId);
+    setShowWorkload(false);
+
+    if (remainingMinutes === 0) {
+      setContinueBeyondBudget(true);
+    }
+  }
+
+  function startNewSession() {
+    setSessionWork({});
+    setContinueBeyondBudget(false);
   }
 
   function undoCompletion() {
@@ -216,7 +244,7 @@ function App() {
         </div>
 
         <button
-          onClick={() => setSessionWork({})}
+          onClick={startNewSession}
           className="mt-3 text-sm text-slate-400 hover:text-white"
         >
           Start a new session
@@ -229,21 +257,22 @@ function App() {
           kind={workloadAlert.kind}
           requiredMinutes={workloadAlert.requiredMinutes}
           minutesUntilDeadline={workloadAlert.minutesUntilDeadline}
-          onFocus={() => {
-            setActiveTaskId(workloadAlert.task.id)
-            setShowWorkload(false);
-          }}
+          onFocus={() => selectTask(workloadAlert.task.id)}
           onReview={() => setShowWorkload(true)}
         />
       )}
 
-      {recommendation && !recommendation.fitsCapacity && (
+      {recommendation &&
+       remainingMinutes > 0 &&
+       !recommendation.fitsCapacity && (
         <p className="mb-3 max-w-lg text-sm text-amber-400">
           This step may be more than you feel ready to take on.
           Consider breaking it down further.
         </p>
       )}
-      {remainingMinutes === 0 && currentTask ? (
+      {remainingMinutes === 0 && 
+       !continueBeyondBudget &&
+       currentTask ? (
         <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-8">
           <h2 className="text-xl font-semibold text-emerald-400">
             You've made progress today!
@@ -256,10 +285,18 @@ function App() {
           </p>
 
           <button
-            onClick={() => setSessionWork({})}
+            onClick={startNewSession}
             className="mt-5 w-full rounded-xl bg-emerald-600 p-3"
           >
             Start another session
+          </button>
+          <button
+            onClick={() => setContinueBeyondBudget(true)}
+            className="mt-3 w-full rounded-xl border
+                       border-slate-600 p-3 text-slate-300
+                       hover:bg-slate-700" 
+          >
+            Continue anyway
           </button>
         </div>
       ) : currentTask && currentStep ? (
@@ -333,10 +370,7 @@ function App() {
           <div className="mt-3">
             <TaskList 
               tasks={tasks}
-              onSelectTask={(taskId) => {
-                setActiveTaskId(taskId);
-                setShowWorkload(false);
-              }}
+              onSelectTask={selectTask}
               onStepChange={(taskId, stepId, completed) => {
                 if (completed) {
                   completeStep(taskId, stepId);
