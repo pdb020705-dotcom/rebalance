@@ -38,40 +38,35 @@ export default function RecoveryCard ({
     const message = messages[kind]
 
     return (
-        <div className="mb-6 w-full max-w-lg ronded-2xl border border-amber-500/30 bg-slate-800 p-6">
-            <h2 className="text-lg font-semibold text-amber-400">
+        <div className="recovery-card">
+            <h2 className="text-lg font-semibold text-warning">
                 {message.title}
             </h2>
-            
+
             <p className="mt-2 font-medium">
                 {task.title}
             </p>
 
-            <p className="mt-2 text-sm text-slate-400">
+            <p className="mt-2 text-sm text-muted">
                 {message.description}
             </p>
 
-            {kind !== "overdue" && (
-                <div className="mt-4 space-y-1 text-sm text-slate-300">
-                    <p>
-                        Estimated work: {requiredMinutes} minutes
-                    </p>
-                    <p>
-                        Time until deadline: {minutesUntilDeadline} minutes
-                    </p>
-                </div>
-            )}
+            <div className="mt-3 text-sm text-muted">
+                <p>{kind === "overdue" ? "Remaining assignment work" : "Combined work due by this deadline"}: {requiredMinutes} {requiredMinutes === 1 ? "minute" : "minutes"}</p>
+                <p>Deadline: {task.deadline && new Date(task.deadline).toLocaleString()}</p>
+                {kind !== "overdue" && <p>Time until deadline: {minutesUntilDeadline} {minutesUntilDeadline === 1 ? "minute" : "minutes"}</p>}
+            </div>
 
             <button
                 onClick={onFocus}
-                className="mt-4 w-full rounded-xl bg-emerald-600 p-3 hover:bg-emerald-500"
+                className="mt-4 w-full rounded-xl bg-accent text-accent-text p-3 hover:bg-accent-hover"
             >
                 Focus on this assignment
             </button>
 
             <button
                 onClick={onReview}
-                className="mt-2 w-full rounded-xl border border-slate-600 p-3 text-sm hover:bg-slate-700"
+                className="mt-2 w-full rounded-xl border border-default p-3 text-sm hover:bg-track"
             >
                 Review my assignments
             </button>

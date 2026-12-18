@@ -5,6 +5,16 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>rebalance</title>
+    <script>
+      (() => {
+        let theme = 'modern-dark';
+        try {
+          const saved = localStorage.getItem('rebalance.theme');
+          if (['modern-dark', 'organic-calm', 'soft-midnight', 'warm-linen', 'rose-sand', 'terracotta'].includes(saved)) theme = saved;
+        } catch {}
+        document.documentElement.dataset.theme = theme;
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>

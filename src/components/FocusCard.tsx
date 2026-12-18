@@ -34,23 +34,23 @@ export default function FocusCard({
     }
 
     return (
-        <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-8">
-            <p className="text-slate-400">
+        <div className="card focus-card" aria-busy={isRebalancing}>
+            <p className="text-muted">
                 {taskTitle}
             </p>
 
-            <h2 className="mt-4 text-3xl font-semibold">
+            <h2 className="step-heading">
                 {step.title}
             </h2>
 
-            <p className="mt-3 text-slate-400">
-                About {step.estimatedMinutes} minutes
+            <p className="mt-3 text-muted">
+                About {step.estimatedMinutes} {step.estimatedMinutes === 1 ? "minute" : "minutes"}
             </p>
 
             <button
                 onClick={onComplete}
                 disabled={isRebalancing}
-                className="mt-8 w-full rounded-xl bg-emerald-600 p-3 font-medium hover:bg-emerald-500 disabled:opacity-40"
+                className="mt-8 w-full rounded-xl bg-accent text-accent-text p-3 font-medium hover:bg-accent-hover disabled:opacity-40"
             >
                 I've done this
             </button>
@@ -58,7 +58,7 @@ export default function FocusCard({
             <button
                 onClick={handleRebalance}
                 disabled={isRebalancing}
-                className="mt-3 w-full rounded-xl border border-slate-600 p-3 text-slate-300 hover:bg-slate-700 disabled:opacity-40"
+                className="mt-3 w-full rounded-xl border border-default p-3 text-foreground hover:bg-track disabled:opacity-40"
             >
                 {isRebalancing
                     ? "Finding a smaller step..."
@@ -66,7 +66,7 @@ export default function FocusCard({
             </button>
 
             {error && (
-                <p className="mt-3 text-sm text-red-400">
+                <p role="alert" className="mt-3 text-sm text-danger">
                     {error}
                 </p>
             )}

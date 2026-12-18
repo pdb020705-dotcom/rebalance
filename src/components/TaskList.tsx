@@ -22,11 +22,12 @@ export default function TaskList({
     onDeadlineChange
 }: TaskListProps) {
     return (
-        <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-6">
+        <div className="w-full rounded-2xl bg-surface p-6">
             <h2 className="mb-4 text-xl font-semibold">
                 Your workload
             </h2>
 
+            {tasks.length === 0 && <p className="text-muted">Your assignments will appear here after you add one.</p>}
             {tasks.map((task) => {
                 const completedSteps = task.steps.filter(
                     (step) => step.completed
@@ -39,20 +40,20 @@ export default function TaskList({
                 return (
                     <details
                         key={task.id}
-                        className="mb-3 rounded-xl bg-slate-900 p-4"
+                        className="mb-3 rounded-xl bg-surface-muted p-4"
                     >
                         <summary className="cursor-pointer">
                             <span className="font-medium">
                                 {task.title}
                             </span>
 
-                            <p className="text-sm text-slate-400">
+                            <p className="text-sm text-muted">
                                 {completedSteps}/{task.steps.length} completed
                             </p>
 
-                            <div className="mt-2 h-1.5 rounded-full bg-slate-700">
+                            <div className="mt-2 h-1.5 rounded-full bg-track">
                                 <div
-                                    className="h-full rounded-full bg-emerald-500"
+                                    className="h-full rounded-full bg-accent"
                                     style={{ width: `${progress}%` }}
                                 />
                             </div>
@@ -62,17 +63,17 @@ export default function TaskList({
                             <button
                                 type="button"
                                 onClick={() => onSelectTask(task.id)}
-                                className="mt-3 w-full rounded-lg bg-emerald-600 p-2 test-sm font-medium hover:bg-emerald-500"
+                                className="mt-3 w-full rounded-lg bg-accent text-accent-text p-2 text-sm font-medium hover:bg-accent-hover"
                             >
                                 Focus on this assignment
                             </button>
                         )}
 
-                        <div className="mt-4 space-y-3 border-t border-slate-700 pt-4">
+                        <div className="mt-4 space-y-3 border-t border-default pt-4">
                             {task.steps.map((step) => (
                                 <label
                                     key={step.id}
-                                    className="flex cursor-pointer items-start gap-3"
+                                    className="step-row flex cursor-pointer items-start gap-3"
                                 >
                                     <input
                                         type="checkbox"
@@ -84,18 +85,18 @@ export default function TaskList({
                                                 event.target.checked
                                             )
                                         }
-                                        className="mt-1 accent-emerald-500"
+                                        className="mt-1 accent-accent"
                                     />
 
                                     <span className={
                                         step.completed
-                                            ? "flex-1 text-slate-500 line-through"
-                                            : "flex-1 text-slate-200"
+                                            ? "flex-1 text-muted line-through"
+                                            : "flex-1 text-foreground"
                                     }>
                                         {step.title}
                                     </span>
 
-                                    <span className="text-xs text-slate-400">
+                                    <span className="text-xs text-muted">
                                         {step.estimatedMinutes}m
                                     </span>
                                 </label>

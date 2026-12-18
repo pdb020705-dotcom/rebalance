@@ -10,28 +10,38 @@ import FocusCard from "./components/FocusCard";
 import TaskList from "./components/TaskList";
 import type { Task } from "./types/task";
 import RecoveryCard from "./components/RecoveryCard";
+import { Check } from "lucide-react";
+import BrandMark from "./components/BrandMark";
+import AppearanceSettings from "./components/AppearanceSettings";
 
 
 function App() {
+  const [completionFeedback, setCompletionFeedback] = useState<{ stepId: string } | null>(null);
   const [tasks, setTasks] = useState<Task[]>(loadTasks);
   const [lastCompletedStep, setLastCompletedStep] =
     useState<{
       taskId: string;
       stepId: string;
     } | null>(null);
-  const [capacity, setCapacity] = 
+  const [capacity, setCapacity] =
     useState<Capacity>(loadCapacity);
   const [activeTaskId, setActiveTaskId] =
     useState<string | null>(loadActiveTask);
   const [showWorkload, setShowWorkload] =
     useState(false);
-  const [sessionWork, setSessionWork] = 
+  const [sessionWork, setSessionWork] =
     useState<Record<string, number>>({});
-  const [now, setNow] = 
+  const [now, setNow] =
     useState(Date.now);
   const [continueBeyondBudget, setContinueBeyondBudget] =
     useState(false);
 
+
+  useEffect(() => {
+    if (!completionFeedback) return;
+    const timer = window.setTimeout(() => setCompletionFeedback(null), 4000);
+    return () => window.clearTimeout(timer);
+  }, [completionFeedback]);
 
   useEffect(() => {
     saveActiveTask(activeTaskId);
@@ -49,7 +59,7 @@ function App() {
 
     return () => window.clearInterval(interval);
   }, []);
-  
+
 
 
   const activeTask = tasks.find(
@@ -80,9 +90,9 @@ function App() {
   );
 
   const workloadAlerts = getWorkloadAlerts(tasks, now);
-  const workloadAlert = 
+  const workloadAlert =
     workloadAlerts.find(alert => alert.kind === "at-risk") ??
-    workloadAlerts.find(alert => alert.kind === "overdue") ??  
+    workloadAlerts.find(alert => alert.kind === "overdue") ??
     workloadAlerts[0];
 
   const currentTask = recommendation?.task;
@@ -92,10 +102,11 @@ function App() {
   )
   const currentStep = recommendation?.step;
 
-  
-  
+
+
   function completeStep(taskId: string, stepId: string) {
     setStepCompletion(taskId, stepId, true);
+    setCompletionFeedback({ stepId });
 
     setLastCompletedStep({
       taskId,
@@ -133,10 +144,10 @@ function App() {
     completed: boolean
   ) {
     setTasks((previousTasks) =>
-      previousTasks.map((task) => 
+      previousTasks.map((task) =>
         task.id === taskId
           ? {
-            ...task, 
+            ...task,
             steps: task.steps.map((step) =>
               step.id === stepId
                 ? { ...step, completed }
@@ -164,6 +175,7 @@ function App() {
 
   function undoCompletion() {
     if (!lastCompletedStep) return;
+    setCompletionFeedback(null);
 
     setStepCompletion(
       lastCompletedStep.taskId,
@@ -210,49 +222,20 @@ function App() {
     );
   }
 
+  const sessionProgress = Number.isFinite(capacity.availableMinutes) && capacity.availableMinutes > 0
+    ? Math.min(100, Math.max(0, remainingMinutes / capacity.availableMinutes * 100))
+    : 0;
+
   return (
-    <main className="min-h-screen bg-slate-950 text-white flex flex-col items-center justify-center p-6">
-
-      <h1 className="mb-10 text-5xl font-bold text-emerald-400">
-        rebalance.
-      </h1>
-
-      <div className="mb-6 w-full max-w-lg">
-        <TaskInput onSubmit={addTask}/>
-      </div>
-
-      <div className="mb-6 w-full max-w-lg">
-        <CapacityCheckIn
-          capacity={capacity}
-          onChange={setCapacity}
-        />
-      </div>
-
-      <div className="mb-6 w-full max-w-lg rounded-2xl bg-slate-800 p-5">
-        <div className="flex justify-between text-sm text-slate-400">
-          <span>Estimated session time remaining</span>
-          <span>{remainingMinutes} minutes</span>
-        </div>
-
-        <div className="mt-3 h-2 rounded-full bg-slate-700">
-          <div
-            className="h-full rounded-full bg-emerald-500 transition-all"
-            style={{
-              width:  `${remainingMinutes / capacity.availableMinutes * 100}%`
-            }}    
-          />
-        </div>
-
-        <button
-          onClick={startNewSession}
-          className="mt-3 text-sm text-slate-400 hover:text-white"
-        >
-          Start a new session
-        </button>
-      </div>
-
+    <main className="dashboard">
+      <header className="dashboard-header">
+        <h1 className="wordmark"><BrandMark /><span>rebalance.</span></h1>
+        <AppearanceSettings />
+      </header>
+      <div className={`dashboard-grid ${tasks.length === 0 ? "is-empty" : ""}`}>
+      <section className="focus-area" aria-label="Current action">
       {workloadAlert && (
-        <RecoveryCard 
+        <RecoveryCard
           task={workloadAlert.task}
           kind={workloadAlert.kind}
           requiredMinutes={workloadAlert.requiredMinutes}
@@ -265,20 +248,23 @@ function App() {
       {recommendation &&
        remainingMinutes > 0 &&
        !recommendation.fitsCapacity && (
-        <p className="mb-3 max-w-lg text-sm text-amber-400">
-          This step may be more than you feel ready to take on.
-          Consider breaking it down further.
+        <p className="mb-3 text-sm text-warning">
+          This step exceeds your suggested step size or remaining session time.
+          You can break it down further.
         </p>
       )}
-      {remainingMinutes === 0 && 
+      {remainingMinutes === 0 && continueBeyondBudget && currentTask && (
+        <p className="mb-3 text-sm text-muted" role="status">Continuing beyond your planned session time.</p>
+      )}
+      {remainingMinutes === 0 &&
        !continueBeyondBudget &&
        currentTask ? (
-        <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-8">
-          <h2 className="text-xl font-semibold text-emerald-400">
+        <div className="card focus-card">
+          <h2 className="text-xl font-semibold text-brand">
             You've made progress today!
           </h2>
 
-          <p className="mt-3 text-slate-400">
+          <p className="mt-3 text-muted">
             Your planned session is complete.
             Your remaining assignments will be here
             when you're ready.
@@ -286,15 +272,15 @@ function App() {
 
           <button
             onClick={startNewSession}
-            className="mt-5 w-full rounded-xl bg-emerald-600 p-3"
+            className="mt-5 w-full rounded-xl bg-accent text-accent-text p-3"
           >
             Start another session
           </button>
           <button
             onClick={() => setContinueBeyondBudget(true)}
             className="mt-3 w-full rounded-xl border
-                       border-slate-600 p-3 text-slate-300
-                       hover:bg-slate-700" 
+                       border-default p-3 text-foreground
+                       hover:bg-track"
           >
             Continue anyway
           </button>
@@ -332,18 +318,23 @@ function App() {
           }}
         />
         ) : (
-          <p className="text-xl text-emerald-400">
-            All tasks completed. Well done!
-          </p>
+          <div className="card focus-card">
+            <h2 className="text-2xl font-semibold text-brand">
+              {tasks.length === 0 ? "What would you like to get started on?" : "All assignments completed. Well done!"}
+            </h2>
+            <p className="mt-3 text-muted">
+              {tasks.length === 0 ? "Add an assignment and we’ll help you find a manageable first step." : "You can review your progress or add another assignment when you’re ready."}
+            </p>
+            <a className="button-secondary mt-5" href="#task-description">{tasks.length === 0 ? "Add your first assignment" : "Add an assignment"}</a>
+          </div>
         )}
+        <div role="status" aria-live="polite" aria-atomic="true" className="completion-feedback">
+          {completionFeedback && <span key={completionFeedback.stepId} className="completion-message"><Check size={18} aria-hidden="true" />Step completed.</span>}
+        </div>
         {currentTask && alternativeRecommendation && (
           <button
-            onClick={() => 
-              setActiveTaskId(
-                alternativeRecommendation.task.id
-              )
-            }
-            className="mt-3 text-sm text-slate-400 hover:text-white"
+            onClick={() => selectTask(alternativeRecommendation.task.id)}
+            className="mt-3 text-sm text-muted hover:text-foreground"
           >
               Switch assignment
           </button>
@@ -351,15 +342,17 @@ function App() {
         {lastCompletedStep && (
           <button
               onClick={undoCompletion}
-              className="mt-3 text-sm text-slate-400 hover:text-emerald-400"
+              className="mt-3 text-sm text-muted hover:text-brand"
           >
               Undo last completion
           </button>
         )}
-      <div className="mt-6 w-full max-w-lg">
+      <div className="mt-6 w-full">
         <button
+          aria-expanded={showWorkload}
+          aria-controls="workload"
           onClick={() => setShowWorkload(!showWorkload)}
-          className="w-full rounded-xl bg-slate-800 p-3 text-slate-300 hover:bg-slate-700"
+          className="w-full rounded-xl bg-surface p-3 text-foreground hover:bg-track"
         >
             {showWorkload
               ? "Hide workload"
@@ -367,14 +360,15 @@ function App() {
         </button>
 
         {showWorkload && (
-          <div className="mt-3">
-            <TaskList 
+          <div className="mt-3 workload-reveal" id="workload">
+            <TaskList
               tasks={tasks}
               onSelectTask={selectTask}
               onStepChange={(taskId, stepId, completed) => {
                 if (completed) {
                   completeStep(taskId, stepId);
                 } else {
+                  setCompletionFeedback(null);
                   setStepCompletion(taskId, stepId, false);
                   removeSessionStep(stepId);
                   setLastCompletedStep(null);
@@ -392,6 +386,44 @@ function App() {
             />
           </div>
         )}
+      </div>
+      </section>
+      <section className="controls-area" aria-label="Check-in and assignment entry">
+
+      <div className="capacity-panel">
+        <CapacityCheckIn
+          capacity={capacity}
+          onChange={setCapacity}
+        />
+      </div>
+
+      <div className="card session-panel">
+        <div className="flex justify-between text-sm text-muted">
+          <span>Estimated session time remaining</span>
+          <span>{remainingMinutes} {remainingMinutes === 1 ? "minute" : "minutes"}</span>
+        </div>
+
+        <div className="mt-3 h-2 rounded-full bg-track" role="progressbar" aria-label="Estimated session time remaining" aria-valuemin={0} aria-valuemax={100} aria-valuenow={sessionProgress}>
+          <div
+            className="h-full rounded-full bg-accent text-accent-text transition-all"
+            style={{
+              width: `${sessionProgress}%`
+            }}
+          />
+        </div>
+
+        <button
+          onClick={startNewSession}
+          className="mt-3 text-sm text-muted hover:text-foreground"
+        >
+          Start a new session
+        </button>
+      </div>
+
+      <div className="input-panel" id="assignment-entry">
+        <TaskInput onSubmit={addTask}/>
+      </div>
+      </section>
       </div>
     </main>
   );

@@ -48,9 +48,9 @@ export default function TaskInput({
                 event.preventDefault();
                 handleSubmit();
             }}
-            className="w-full max-w-lg rounded-2xl bg-slate-800 p-6"
+            className="card" aria-busy={isLoading}
         >
-            <label 
+            <label
                 htmlFor="task-description"
                 className="text-xl font-semibold"
             >
@@ -65,10 +65,10 @@ export default function TaskInput({
                 }
                 disabled={isLoading}
                 placeholder="Tell us what you need to get done..."
-                className="mt-4 min-h-32 w-full resize-y rounded-xl bg-slate-900 p-4"
+                className="mt-4 min-h-32 w-full resize-y rounded-xl bg-surface-muted p-4"
             />
             <details className="mt-3">
-                <summary className="cursor-pointer text-sm text-slate-400">
+                <summary className="cursor-pointer text-sm text-muted">
                     Add a deadline (optional)
                 </summary>
 
@@ -80,18 +80,18 @@ export default function TaskInput({
                         setDeadline(event.target.value)
                     }
                     disabled={isLoading}
-                    className="mt-2 w-full rounded-lg bg-slate-900 p-3"
+                    className="mt-2 w-full rounded-lg bg-surface-muted p-3"
                 />
             </details>
             <button
                 type="submit"
                 disabled={!description.trim() || isLoading}
-                className="mt-4 w-full rounded-xl bg-emerald-600 p-3 font-medium hover:bg-emerald-500 disabled:opacity-40"                
+                className="mt-4 w-full rounded-xl bg-accent text-accent-text p-3 font-medium hover:bg-accent-hover disabled:opacity-40"
             >
                 {isLoading ? "Breaking down your task..." : "Help me get started"}
             </button>
             {error && (
-                <p className="mt-3 text-sm text-red-400">
+                <p role="alert" className="mt-3 text-sm text-danger">
                     {error}
                 </p>
             )}

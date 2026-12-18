@@ -17,13 +17,13 @@ export default function CapacityCheckInProps({
     onChange
 }: CapacityCheckInProps) {
     return (
-        <div className="w-full max-w-lg rounded-2xl bg-slate-800 p-6">
+        <div className="w-full rounded-2xl bg-surface p-6">
             <h2 className="mb-2 text-xl font-semibold">
                 How are you feeling?
             </h2>
 
-            <p className="mb-4 text-sm text-slate-400">
-                How much can you comfortably take on at once?
+            <p className="mb-4 text-sm text-muted">
+                Energy suggests a step size based on duration, not a measure of mental energy.
             </p>
 
             <div className="grid grid-cols-3 gap-2">
@@ -36,48 +36,48 @@ export default function CapacityCheckInProps({
                             onClick={() =>
                                 onChange({ ...capacity, energy})
                             }
-                            className={`flex felx-col items-center
-                                gap-1 rounded-xl px-2 py-4 
+                            className={`flex flex-col items-center
+                                gap-1 rounded-xl px-2 py-4
                                 transition-colors ${
                                 capacity.energy === energy
-                                    ? "bg-emerald-600"
-                                    : "bg-slate-900 hover:bg-slate-700"
+                                    ? "bg-accent"
+                                    : "bg-surface-muted hover:bg-track"
                             }`}
                         >
                             <span className="font-medium capitalize">
                                 {energy}
                             </span>
 
-                            <span className="text-xs text-slate-200">
-                                Up to {ENERGY_LIMITS[energy]} minutes
+                            <span className="text-xs">
+                                Up to {ENERGY_LIMITS[energy]} min
                             </span>
                         </button>
                     )
                 )}
             </div>
 
-            <p className="mt-3 text-sm text-slate-400">
+            <p className="mt-3 text-sm text-muted">
                 {ENERGY_DESCRIPTIONS[capacity.energy]}
             </p>
 
-            <div className="my-5 border-t border-slate-700"/>
+            <div className="my-5 border-t border-default"/>
 
-            <label 
+            <label
                 htmlFor="available-time"
-                className="flex justify-between text-sm text-slate-400"  
+                className="flex justify-between text-sm text-muted"
             >
                 <span>Available session time</span>
 
-                <span className="font-medium text-slate-200">
+                <span className="font-medium text-foreground">
                     {capacity.availableMinutes} minutes
                 </span>
             </label>
 
-            <input 
+            <input
                 id="available-time"
                 type="range"
                 min={5}
-                max={120} 
+                max={120}
                 step={5}
                 value={capacity.availableMinutes}
                 onChange={(event) =>
@@ -86,13 +86,13 @@ export default function CapacityCheckInProps({
                         availableMinutes: Number(event.target.value)
                     })
                 }
-                className="mt-3 w-full accent-emerald-500"
+                className="mt-3 w-full accent-accent"
             />
-            <p className="mt-2 text-xs text-slate-400">
+            <p className="mt-2 text-xs text-muted">
                 Your total available time, not the length
                 of an individual step.
             </p>
-            
+
         </div>
     );
 }
