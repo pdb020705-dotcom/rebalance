@@ -35,8 +35,8 @@ export default function TaskInput({
         );
         setDescription("");
         setDeadline("");
-    } catch {
-        setError("Couldn't generate your task. Please try again.");
+    } catch (err) {
+        setError(err instanceof RateLimitError ? err.message : "Couldn't generate your task. Please try again.");
     } finally {
         setIsLoading(false);
     }
@@ -98,3 +98,4 @@ export default function TaskInput({
         </form>
     );
 }
+import { RateLimitError } from "../services/taskService";

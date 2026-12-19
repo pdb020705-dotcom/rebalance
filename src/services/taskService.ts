@@ -1,5 +1,17 @@
 import type { Task, Step } from "../types/task";
 
+export class RateLimitError extends Error {}
+
+function checkResponse(response: Response) {
+    if (response.status === 429) {
+        const seconds = Number(response.headers.get("Retry-After"));
+        throw new RateLimitError(seconds > 0
+            ? `Rebalance is busy. Please try again in ${seconds} seconds.`
+            : "Rebalance is busy. Please try again shortly.");
+    }
+    if (!response.ok) throw new Error("Task request failed");
+}
+
 export async function createTask(
     description: string
 ): Promise<Task> {
@@ -11,9 +23,7 @@ export async function createTask(
         body: JSON.stringify({ description })
     });
 
-    if (!response.ok) {
-        throw new Error("Failed to generate task");
-    }
+    checkResponse(response);
 
     return await response.json();
 }
@@ -34,9 +44,7 @@ export async function rebalanceStep(
         })
     });
 
-    if (!response.ok) {
-        throw new Error("Failed to break down step");
-    }
+    checkResponse(response);
 
     return await response.json();
  }

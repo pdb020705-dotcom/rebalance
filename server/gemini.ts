@@ -2,7 +2,7 @@ import "dotenv/config";
 import { GoogleGenAI } from "@google/genai";
 import { randomUUID } from "node:crypto";
 import { z } from "zod";
-import type { Task } from "../src/types/task";
+import type { Task } from "../src/types/task.ts";
 
 const apiKey = process.env.GEMINI_API_KEY;
 
@@ -15,7 +15,7 @@ if (!apiKey) {
     throw new Error("Gemini_API_KEY is missing");
 }
 
-const ai = new GoogleGenAI({ apiKey });
+const ai = new GoogleGenAI({ apiKey, httpOptions: { timeout: 45000 } });
 
 const taskSchema = z.object({
     title: z.string().min(1).max(120),

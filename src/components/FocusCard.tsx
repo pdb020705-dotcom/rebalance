@@ -26,8 +26,8 @@ export default function FocusCard({
 
         try {
             await onRebalance();
-        } catch {
-            setError("Couldn't simplify this step. Please try again.");
+        } catch (err) {
+            setError(err instanceof RateLimitError ? err.message : "Couldn't simplify this step. Please try again.");
         } finally {
             setIsRebalancing(false);
         }
@@ -73,3 +73,4 @@ export default function FocusCard({
         </div>
     );
 }
+import { RateLimitError } from "../services/taskService";
